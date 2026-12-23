@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Banco óptico: lupa, microscopio y telescopio</title>
+<meta name="claude:search" content="Simulador de instrumentos ópticos en español, con ojo, cámara, telescopio de Galileo, fórmulas paso a paso y modo práctica. Permite mover distancias focales y objetos de una lupa, un microscopio compuesto y un telescopio refractor, y ver el trazado de rayos, la imagen y el aumento.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f3;--fg:#15262e;--panel:#fff;--line:#c5d1d6;--lens:#1d7fa6;--ray:#c2410c;--img:#6d3fb5;--mut:#526871;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1d24;--fg:#e4eef1;--panel:#172a33;--line:#34505c;--lens:#62c5e8;--ray:#ffab5e;--img:#c3a4ff;--mut:#9db4be;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1d24;--fg:#e4eef1;--panel:#172a33;--line:#34505c;--lens:#62c5e8;--ray:#ffab5e;--img:#c3a4ff;--mut:#9db4be;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 16px}
+h1{font:600 1.9rem/1.15 Fraunces,Georgia,serif;margin:0 0 14px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+nav button{font:inherit;background:none;color:var(--mut);border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fg);border-color:var(--lens);font-weight:700}
+svg{display:block;width:100%;height:auto;background:var(--panel);margin:14px 0;border:1px solid var(--line)}
+#s text{fill:var(--fg);font-size:14px}
+.w{overflow-x:auto}.w svg{max-width:none}
+#v{width:170px;height:170px;margin:8px auto;border:0;background:none}
+button.a,select,input[type=number]{font:inherit;padding:6px 12px;margin:4px 4px 4px 0;background:var(--panel);color:var(--fg);border:1px solid var(--lens);border-radius:4px}
+label{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:10px 0}
+input{grid-column:1/-1;width:100%;accent-color:var(--lens)}
+output{font-weight:700}
+#res{background:var(--panel);border-left:4px solid var(--img);padding:10px 14px;margin:14px 0}
+p.n{color:var(--mut);font-size:.9rem}
+main{max-width:1150px}
+nav{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}nav button{white-space:nowrap}
+#s{--fg:#e4eef1;--lens:#62c5e8;--line:#6b8592;--img:#c3a4ff;--r0:#ffab5e;--r1:#7ee08a;--r2:#ff7ca8;background:#0d1a21;border-radius:8px}
+.g>div{min-width:0}@media(min-width:900px){.g{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin-top:8px}}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}.lg i{display:inline-block;width:18px;height:4px;margin-right:6px;vertical-align:middle}
+body.full main{position:fixed;inset:0;max-width:none;overflow:auto;background:var(--bg);z-index:5}
+label input[type=number]{grid-column:auto;width:90px;margin:0;padding:2px 6px}
+#g{max-width:600px}#g text{fill:var(--fg);font-size:13px}td,th{border:1px solid var(--line);padding:4px 8px;text-align:left}table{border-collapse:collapse;font-size:.9rem}textarea{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Banco óptico</h1>
+<nav role="tablist"></nav>
+<button class="a" id="fs">Pantalla completa</button>
+<div class="g"><div><label><span>Zoom del diagrama</span><output id="zo">1×</output><input id="z" type="range" min="1" max="3" step=".25" value="1"></label>
+<div class="w"><svg id="s" role="img" aria-label="Diagrama de rayos"></svg></div>
+<div class="lg"><span><i style="background:#ffab5e"></i>Rayo 1</span><span><i style="background:#7ee08a"></i>Rayo 2</span><span><i style="background:#ff7ca8"></i>Rayo 3</span></div></div>
+<div><div id="ctl"></div><p class="n">En la lupa y la cámara también puedes arrastrar la vela.</p>
+<svg id="v" viewBox="0 0 170 170" role="img" aria-label="Vista a través del instrumento"></svg>
+<p class="n" id="vt" style="text-align:center"></p>
+<button class="a" id="new">Practicar con un ejercicio</button>
+<div id="quiz"></div></div></div>
+<div id="res" aria-live="polite"></div>
+<div id="tipo"></div>
+<svg id="g" viewBox="0 0 600 240" role="img" aria-label="Gráfica de distancia de imagen frente a distancia del objeto"></svg>
+<button class="a" id="save">Guardar medición</button><div id="tab"></div>
+<details id="teo"></details>
+<div id="pasos"></div>
+<p class="n" id="nota"></p>
+</main>
+<script>
+const H_=["h","Altura del objeto (cm)",1,30,.5];
+const M={
+lupa:{t:"Lupa",c:[["f","Distancia focal (cm)",1,100,.5,8],["d","Distancia del objeto (cm)",1,300,.5,5],[...H_,3]],n:"Con d < f la imagen es virtual y derecha; con d > f, real e invertida.",i:"Lente convergente que aumenta el ángulo con que vemos un objeto cercano. Se usa en relojería, filatelia y lectura."},
+micro:{t:"Microscopio",c:[["fo","Focal del objetivo (cm)",.2,10,.1,1],["fe","Focal del ocular (cm)",.5,20,.5,2.5],["L","Longitud del tubo L (cm)",5,100,.5,16]],n:"Imagen final en el infinito. Escala vertical exagerada.",i:"Partes: objetivo, tubo y ocular. El objetivo forma una imagen real ampliada y el ocular actúa como lupa sobre ella."},
+tele:{t:"Telescopio de Kepler",c:[["fo","Focal del objetivo (cm)",20,500,5,100],["fe","Focal del ocular (cm)",1,100,1,10],["s","Mover el ocular (cm); 0 = enfocado",-30,30,.5,0],["p","Rayos paralelos al eje óptico",0,1,1,0]],n:"Imagen invertida. Ángulo exagerado.",i:"Dos lentes convergentes separadas f_ob + f_oc. Se usa en astronomía."},
+gali:{t:"Telescopio de Galileo",c:[["fo","Focal del objetivo (cm)",20,500,5,100],["fe","Focal del ocular, valor absoluto (cm)",1,100,1,10],["s","Mover el ocular (cm); 0 = enfocado",-30,30,.5,0],["p","Rayos paralelos al eje óptico",0,1,1,0]],n:"El ocular se limita al 90 % de la focal del objetivo.",i:"Objetivo convergente y ocular divergente. Imagen derecha; se usa en prismáticos de teatro."},
+ojo:{t:"Ojo humano",c:[["P","Graduación (D)",-20,12,.5,-4],["c","Usar lente correctora",0,1,1,0],["A","Capacidad de enfocar de cerca (D)",0,14,.5,8],["R","Usar lentes de lectura (solo para cerca)",0,1,1,0]],n:"Modelo simplificado con retina a 2,2 cm.",i:"Córnea y cristalino enfocan la luz sobre la retina. Los cuatro primeros son defectos de refracción más que enfermedades.</p><ul><li><b>Miopía:</b> la imagen se forma delante de la retina y se ve mal de lejos. Se corrige con lente divergente.</li><li><b>Hipermetropía:</b> el foco queda detrás de la retina y cuesta sobre todo ver de cerca. Lente convergente.</li><li><b>Astigmatismo:</b> la córnea o el cristalino tienen curvatura irregular y se ve distorsionado a cualquier distancia. Lente cilíndrica.</li><li><b>Presbicia:</b> con la edad (desde los 40 años aprox.) el cristalino pierde flexibilidad y cuesta ver de cerca. Lentes de lectura, bifocales o progresivos.</li><li><b>Cataratas:</b> el cristalino se opaca; la visión se nubla. Se opera y se sustituye por una lente artificial.</li><li><b>Glaucoma:</b> daño del nervio óptico, a menudo por presión ocular alta. Puede no dar síntomas al inicio y la pérdida es irreversible.</li><li><b>Degeneración macular:</b> se daña el centro de la retina y se pierde la visión central.</li><li><b>Daltonismo:</b> dificultad para distinguir ciertos colores, generalmente hereditaria.</li></ul><p>El simulador representa miopía, hipermetropía y presbicia. Ante molestias visuales, consulta a un oftalmólogo."},
+comp:{t:"Lentes compuestas",c:[["f1","Focal lente 1 (cm); negativa = divergente",-100,100,1,20],["f2","Focal lente 2 (cm)",-100,100,1,30],["e","Separación entre lentes (cm); 0 = en contacto",0,100,.5,0],["d","Distancia del objeto a la lente 1 (cm)",1,300,.5,60],[...H_,4]],n:"La imagen de la lente 1 es el objeto de la lente 2.",i:"Un sistema de dos lentes delgadas equivale a una focal f: 1/f = 1/f1 + 1/f2 − e/(f1·f2). En contacto (e = 0) las potencias se suman. Se usan en objetivos de cámaras, oculares y dobletes acromáticos, que reducen los bordes de color. La focal equivalente de lentes separadas se mide desde el plano principal, no desde una lente."},
+cam:{t:"Cámara",c:[["f","Focal del lente (cm)",2,100,.5,5],["d","Distancia del objeto (cm)",5,500,1,30],[...H_,4]],n:"El sensor queda fijo y el lente se adelanta o retrocede para enfocar. Si d ≤ f, la cámara no puede enfocar.",i:"El objetivo forma una imagen real, invertida y normalmente reducida sobre el sensor."}};
+const snap=(v,l)=>l.find(a=>a>=v)||v,XS=[40,80,160,320,700,1200];
+let cur="lupa",Q=null,ok=0,tot=0;const V={},$=q=>document.querySelector(q),s=$("#s"),f2=x=>(+x).toFixed(2);
+for(const k in M){V[k]={};M[k].c.forEach(c=>V[k][c[0]]=c[5]);const b=document.createElement("button");b.textContent={lupa:"🔍",micro:"🔬",tele:"🔭",gali:"🪐",ojo:"👁️",cam:"📷",comp:"🔗"}[k]+" "+M[k].t;b.role="tab";b.dataset.k=k;b.onclick=()=>{cur=k;Q=null;setup()};$("nav").append(b)}
+function setup(){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k==cur));
+$("#ctl").innerHTML="";M[cur].c.forEach(([id,n,a,b,st])=>{if(id=="c"||id=="R"||id=="p"){const k=document.createElement("label");k.style.cssText="display:flex;gap:10px;align-items:center";k.innerHTML=`<input type="checkbox" style="width:20px;height:20px" ${V[cur][id]?"checked":""} ${Q?"disabled":""}><span>${n}</span>`;k.firstChild.onchange=e=>{V[cur][id]=e.target.checked?1:0;draw()};$("#ctl").append(k);return}const l=document.createElement("label"),hide=Q&&id=="P",at=`min="${a}" max="${b}" step="${st}" value="${hide?"":V[cur][id]}" ${Q?"disabled":""}`;l.innerHTML=`<span>${n}</span><input type="number" ${at}><input type="range" aria-label="${n}" ${at}>`;
+const[num,ran]=l.querySelectorAll("input");ran.oninput=()=>{V[cur][id]=+ran.value;num.value=ran.value;draw()};num.onchange=()=>{const x=Math.min(b,Math.max(a,+num.value||0));V[cur][id]=num.value=ran.value=x;draw()};if(id=="A")l.insertAdjacentHTML("beforeend","<small>← más presbicia</small><small style='justify-self:end'>ojo joven →</small>");$("#ctl").append(l)});
+$("#new").hidden=cur=="libre";$("#teo").innerHTML=`<summary>Teoría breve</summary><p>${M[cur].i}</p>`;
+$("#nota").textContent=M[cur].n;quiz();draw()}
+function model(){const v=V[cur];
+if(cur=="comp"){const{d,e,h:o}=v,f1=v.f1||1e9,f2_=v.f2||1e9,P=1/f1+1/f2_-e/(f1*f2_),F=Math.abs(P)<1e-6?null:1/P;
+const d1=f1*d/((d-f1)||1e-6),s2=(e-d1)||1e-6,d2=f2_*s2/((s2-f2_)||1e-6),xi=e+d2,m=(-d1/d)*(-d2/s2),far=Math.abs(xi)>2000,X_=snap(Math.max(d*1.1,e*2,40),XS),arrows=[[-d,o,"Objeto","--fg"]];if(!far)arrows.push([xi,m*o,"Imagen","--img"]);
+return{x0:-X_,x1:X_,H:snap(o*1.8,[11,22,35,55]),lenses:[[0,f1,"L1"],[e,f2_,"L2"]],rays:[o,o/2,0].map(y=>[-d,o,(y-o)/d]),arrows,post:!far&&xi<e?xi:null,view:{m},tipo:far?null:[xi>e,m>0,Math.abs(m)],
+res:`Focal equivalente: <b>${F==null?"infinita (sistema afocal)":f2(F)+" cm"}</b><br>`+(far?"Imagen en el infinito.":`Imagen a <b>${f2(Math.abs(d2))} cm</b> de la lente 2 (${d2>0?"real":"virtual"}). Aumento total <b>${f2(m)}×</b>`),
+pasos:[`1/f = 1/f1 + 1/f2 − e/(f1·f2) = ${P.toFixed(4)}`,`Lente 1: dᵢ = ${f2(d1)} cm`,`Lente 2: dₒ = e − dᵢ1 = ${f2(s2)} cm, dᵢ = ${f2(d2)} cm`,`m = m1·m2 = ${f2(m)}`],q:F==null?["¿Cuál es el aumento total? (incluye el signo)",m]:["¿Cuál es la focal equivalente (cm)? (incluye el signo)",F]}}
+if(cur=="lupa"||cur=="cam"){const{f,d}=v,cam=cur=="cam",h=v.h,inf=Math.abs(d-f)<.05,di=inf?0:f*d/(d-f),m=inf?0:-di/d;
+const X_=snap(Math.max(d*1.1,f*2.5),XS),R={x0:-X_,x1:X_,H:snap(h*1.6,[11,22,35,50]),tipo:inf?null:[di>0,m>0,Math.abs(m)],lenses:[[0,f,"Lente"]],rays:[h,0,h/2].map(y=>[-d,h,(y-h)/d]),arrows:[[-d,h,"Objeto","--fg"]]};
+if(cam){const sd=d<1.5*f?3*f:di,w=snap((d+3*f)*1.3,[50,100,200,400,700,1400]);R.x0=sd-.8*w;R.x1=sd+.2*w;R.sensor=sd;R.H=snap(h*2.3,[11,22,35,50,70])}
+if(!inf){R.arrows.push([di,m*h,cam?"Sensor":"Imagen","--img"]);if(di<0)R.post=di}
+let fuera=false;if(!cam){R.x0=-32;R.x1=30;R.H=11;if(!inf&&(di<R.x0+1||di>R.x1-1||Math.abs(m*h)>10)){fuera=true;R.arrows.length=1;if(di<0)R.post=Math.max(di,R.x0)}}
+R.view={m:inf?25/f:m};R.res=inf?"El objeto está en el foco: la imagen se forma en el infinito.":`Imagen a <b>${f2(Math.abs(di))} cm</b> (${di<0?"virtual, derecha":"real, invertida"}). Aumento lateral <b>${f2(m)}×</b>`+(cam?"":`<br>Aumento angular: <b>${f2(25/f)}×</b> (ojo relajado) a <b>${f2(1+25/f)}×</b> (imagen a 25 cm)`);
+if(fuera)R.res+="<br>La imagen es tan grande o está tan lejos que queda fuera del diagrama.";
+R.pasos=inf?["d = f, así que 1/dᵢ = 0"]:["1/f = 1/dₒ + 1/dᵢ",`1/dᵢ = 1/${f} − 1/${d} = ${(1/f-1/d).toFixed(4)}`,`dᵢ = ${f2(di)} cm`,`m = −dᵢ/dₒ = −(${f2(di)})/${d} = ${f2(m)}`];
+if(cam&&d<1.5*f){R.arrows.length=1;R.post=null;R.tipo=null;R.view={m:-1,blur:6};R.res=`Demasiado cerca: esta cámara modelo no puede enfocar a menos de <b>${f2(1.5*f)} cm</b> (1,5 f). La foto sale borrosa.`;R.pasos=["El lente llegó al límite de su recorrido (dᵢ = 3f)."]}
+R.q=cam?["¿A qué distancia del lente (cm) debe estar el sensor?",di]:["¿Cuál es el aumento lateral m? (incluye el signo)",m];return R}
+if(cur=="micro"){const{fo,fe,L}=v,h=.1,di=fo+L,d=fo*di/L,hi=-h*L/fo,x=di+fe,Mt=L/fo*25/fe;
+const X1=snap(x+fe*1.5,[20,40,80,160]);return{x0:-Math.max(d*1.2,X1*.1),x1:X1,H:snap(Math.abs(hi)*1.3,[5.4,11,25,66]),tipo:[false,false,Mt],lenses:[[0,fo,"Objetivo"],[x,fe,"Ocular"]],rays:[h,0,hi].map(y=>[-d,h,(y-h)/d]),arrows:[[-d,h,"Objeto","--fg"],[di,hi,"Imagen intermedia","--img"]],view:{m:-Mt},
+res:`Objeto a <b>${d.toFixed(3)} cm</b> del objetivo. Separación entre lentes <b>${f2(x)} cm</b>. Aumento total <b>−${f2(Mt)}×</b>`,
+pasos:[`Objetivo: m = −L/f_ob = −${L}/${fo} = −${f2(L/fo)}`,`Ocular: M = 25/f_oc = 25/${fe} = ${f2(25/fe)}`,`Total: M = (−${f2(L/fo)})(${f2(25/fe)}) = −${f2(Mt)}`],q:["¿Cuál es el aumento total? (incluye el signo)",-Mt]}}
+if(cur=="tele"||cur=="gali"){const g=cur=="gali",fo=v.fo,fe=g?-Math.min(v.fe,fo*.9):v.fe,x=Math.max(1,fo+fe+(v.s||0)),t=v.p?0:.05,a=fo*.09,Mt=-fo/fe;
+return{x0:-fo*.35,x1:Math.max(x+Math.abs(fe)*2,fo*1.15),H:fo*.09+a*.5,lenses:[[0,fo,"Objetivo"],[x,fe,"Ocular"]],rays:[a,0,-a].map(y=>[-fo*.35,y+t*fo*.35,-t]),arrows:v.p?[]:[[fo,-fo*t,g?"Imagen virtual":"Imagen intermedia","--img"]],pre:g?fo:null,tipo:[false,g,Math.abs(Mt)],view:{m:Mt},
+res:`Longitud del tubo <b>${x} cm</b>. Aumento angular <b>${f2(Mt)}×</b> (${g?"derecha":"invertida"})`+(v.s?"<br><b>Desenfocado:</b> los rayos de un mismo punto ya no salen paralelos. El aumento indicado es el del telescopio enfocado.":""),
+pasos:[`L = f_ob + f_oc = ${fo} + (${fe}) = ${x} cm`,`M = −f_ob/f_oc = −${fo}/(${fe}) = ${f2(Mt)}`],q:["¿Cuál es el aumento angular? (incluye el signo)",Mt]}}
+const{P,c}=v,r=2.2,D=100/r,fojo=100/(D-P),use=c&&P!=0,fl=use?100/P+1.2:0,lenses=[[0,fojo,"Ojo"]];if(use)lenses.unshift([-1.2,fl,"Corrección"]);
+return{tipo:[true,false,null],x0:-4,x1:4,H:1.4,lenses,rays:[.7,0,-.7].map(y=>[-4,y,0]),arrows:[[r,-1.1,"Retina","--img"]],retina:1,view:{m:1,blur:use?0:Math.abs(P)*1.2},
+res:P==0?"Ojo normal: los rayos se juntan en la retina.":use?`Con una lente ${P<0?"divergente":"convergente"} de <b>${f2(100/fl)} D</b> la imagen cae en la retina.`:`${P<0?"Miopía: el foco queda delante de la retina.":"Hipermetropía: el foco queda detrás de la retina."}`,
+pasos:[`Potencia del ojo = 100/2,2 − (${P}) = ${f2(D-P)} D`,`Foco del ojo = 100/${f2(D-P)} = ${f2(fojo)} cm`].concat(P?[`Lente a 1,2 cm: f = 100/(${P}) + 1,2 = ${f2(100/P+1.2)} cm`,`Potencia = 100/f = ${f2(100/(100/P+1.2))} D`]:[]),
+q:[`Un miope ve nítido solo hasta ${f2(100/-P)} cm. ¿Qué potencia (D) debe tener su lente de contacto?`,P]}}
+function draw(){const R=model(),z=+$("#z").value,W=Math.max(300,$(".w").clientWidth)*z,T=(document.body.classList.contains("full")?Math.max(340,innerHeight*.65):340)*z;$("#zo").textContent=z+"×";
+s.setAttribute("viewBox",`0 0 ${W} ${T}`);s.style.width=W+"px";s.style.height=T+"px";
+const{x0,x1,H,lenses}=R,X=a=>(a-x0)/(x1-x0)*W,Y=b=>T/2-b/H*T*.42;
+const ln=(a,b,c,d,col,w=2,dash="")=>`<line x1="${X(a)}" y1="${Y(b)}" x2="${X(c)}" y2="${Y(d)}" style="stroke:var(${col});stroke-width:${w};stroke-dasharray:${dash}"/>`;
+const tx=(x,y,t)=>`<text x="${Math.max(55,Math.min(W-55,x))}" y="${Math.max(16,Math.min(T-6,y))}" text-anchor="middle">${t}</text>`;
+let o=ln(x0,0,x1,0,"--line",1,"8 6");
+const raw=(x1-x0)/(8*z),p10=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].find(k=>k*p10>=raw)*p10,by=T-34;
+o+=`<rect x="0" y="${by}" width="${W}" height="6" style="fill:var(--line)"/>`;
+for(let c=Math.ceil(x0/st)*st;c<=x1;c+=st)o+=`<path d="M${X(c)} ${by+6}v7" style="stroke:var(--line)"/><text x="${X(c)}" y="${T-7}" text-anchor="middle" style="font-size:11px">${+c.toFixed(2)}</text>`;
+for(const[lx]of lenses)o+=`<path d="M${X(lx)} ${Y(-H*.82)}V${by}m-12 0h24" style="stroke:var(--line);stroke-width:4;fill:none"/>`;
+R.rays.forEach(([x,y,u],j)=>{const col="--r"+j;lenses.forEach(([lx,f],i)=>{const ny=y+u*(lx-x);o+=ln(x,y,lx,ny,col);x=lx;y=ny;if(i==1&&R.pre!=null)o+=ln(x,y,R.pre,y+u*(R.pre-x),col,1,"5 5");u-=y/f;if(R.post!=null&&i==lenses.length-1)o+=ln(x,y,R.post,y+u*(R.post-x),col,1,"5 5")});o+=ln(x,y,x1,y+u*(x1-x),col)});
+lenses.forEach(([x,f,n],i)=>{const px=X(x),u=Y(H*.82),b=Y(-H*.82),c=T/2,d=f>0?`M${px} ${u}Q${px+20} ${c} ${px} ${b}Q${px-20} ${c} ${px} ${u}Z`:`M${px-10} ${u}H${px+10}Q${px-2} ${c} ${px+10} ${b}H${px-10}Q${px+2} ${c} ${px-10} ${u}Z`;
+o+=`<path d="${d}" style="fill:var(--lens);fill-opacity:.25;stroke:var(--lens);stroke-width:2"/>`+tx(px,i%2?34:16,n);
+if(!R.retina)for(const p of[x-f,x+f])o+=`<circle cx="${X(p)}" cy="${T/2}" r="3.5" style="fill:var(--lens)"/>`+tx(X(p),T/2+(i?32:18),"F")});
+if(R.retina)o+=ln(2.2,1.1,2.2,-1.1,"--img",5)+tx(X(2.2),Y(-1.1)+18,"Retina");
+else R.arrows.forEach(([x,h,n,c])=>{if(x<x0||x>x1||Math.abs(h)>H){o+=tx(X(x),T/2-10,n+" fuera");return}const k=h>0?1:-1,px=X(x),y0=Y(0),y1=Y(h),lab=tx(px,y1+(k>0?-8:18),n);
+if(["lupa","cam","comp"].includes(cur)){const m=y0+(y1-y0)*.72,fl=y1-m,w=Math.min(9,Math.abs(fl)*.45);
+o+=`<rect x="${px-7}" y="${Math.min(y0,m)}" width="14" height="${Math.abs(m-y0)}" style="fill:var(${c})"/><path d="M${px} ${m}C${px-w*1.6} ${m+fl*.15} ${px-w} ${m+fl*.6} ${px} ${y1}C${px+w} ${m+fl*.6} ${px+w*1.6} ${m+fl*.15} ${px} ${m}Z" style="fill:#ffd34d;stroke:#ff8a3d;stroke-width:1.5"/>`+lab}
+else o+=ln(x,0,x,h,c,4)+`<path d="M${px} ${y1}l-6 ${9*k}h12z" style="fill:var(${c})"/>`+lab});
+if(R.sensor)o+=ln(R.sensor,H*.55,R.sensor,-H*.55,"--img",6);
+s.G={x0,x1,H,W,T};
+s.innerHTML=o;
+const{m,blur=0}=R.view,k=(cur=="micro"?Math.min(6,Math.sqrt(Math.abs(m))/5):Math.min(6,Math.max(.25,Math.abs(m))))*(m<0?-1:1);
+$("#v").innerHTML=`<clipPath id="cp"><circle cx="85" cy="85" r="80"/></clipPath><circle cx="85" cy="85" r="80" style="fill:var(--panel);stroke:var(--fg);stroke-width:4"/><g clip-path="url(#cp)"><text transform="translate(85 85) scale(${k})" text-anchor="middle" dy=".35em" font-size="28" font-weight="700" style="fill:var(--fg);filter:blur(${blur/Math.abs(k)}px)">${{lupa:"🐜",micro:"🐞",tele:"🌙",gali:"🌙",ojo:"E F",cam:"🕯️",comp:"🕯️"}[cur]}</text></g>`;
+$("#vt").textContent=Q?"Vista del instrumento":cur=="ojo"?(blur?"Lo que ve: borroso":"Lo que ve: nítido"):`Vista por el instrumento${cur=="micro"?`: ${Math.abs(m).toFixed(0)}× (tamaño del dibujo no a escala)`:Math.abs(m)>6?", dibujo limitado a 6×":""}`;
+$("#res").innerHTML=Q?"":R.res;$("#pasos").innerHTML=Q?"":`<details open><summary>Paso a paso</summary><ol>${R.pasos.map(p=>`<li>${p}</li>`).join("")}</ol></details>`;eyeView();extra(R)}
+function eyeView(){const e=$("#v"),on=cur=="ojo";e.setAttribute("viewBox",on?"0 0 340 195":"0 0 170 170");e.style.width=on?"100%":"170px";e.style.maxWidth="340px";e.style.height=on?"auto":"170px";if(!on)return;
+const{P,c,A}=V.ojo,p=c?0:P,S=V.ojo.R?Math.max(0,4-(A-p)):0,cm=x=>(100/x).toFixed(1)+" cm";
+e.innerHTML=[["De lejos",0],["De cerca (25 cm)",4]].map(([n,d],i)=>{const u=i?d-S:d,def=Math.max(0,-p-u,u-(A-p)),x=85+i*170;return`<circle cx="${x}" cy="85" r="78" style="fill:var(--panel);stroke:var(--fg);stroke-width:3"/><text x="${x}" y="${i?98:92}" text-anchor="middle" font-size="${i?40:26}" font-weight="700" style="fill:var(--fg);filter:blur(${Math.min(9,def*2)}px)">${i?"Aa":"🌳🏠"}</text><text x="${x}" y="185" text-anchor="middle" font-size="15" style="fill:var(--fg)">${n}: ${def<.25?"nítido":"borroso"}</text>`}).join("");
+const near=A-p>0?cm(A-p):"no existe (no enfoca objetos reales)",far=p<0?cm(-p):"infinito"+(p>A?" (pero no llega a enfocarlo)":"");
+$("#vt").innerHTML=Q?"":`Punto próximo: <b>${near}</b><br>Punto remoto: <b>${far}</b>`+(S?`<br>Lentes de lectura: <b>+${S.toFixed(1)} D</b>`:"")+(p>0&&p<=A?"<br>De lejos ve nítido porque el cristalino compensa la hipermetropía.":"")}
+function extra(R){const t=R.tipo;
+$("#tipo").innerHTML=Q||!t?"":`<p><b>Imagen ${t[0]?"real":"virtual"}, ${t[1]?"derecha":"invertida"}${t[2]==null?"":t[2]>1.001?", ampliada":t[2]<.999?", reducida":", del mismo tamaño"}</b><br><small>Signos: dᵢ positiva = real, negativa = virtual; m positivo = derecha, negativo = invertida; f positiva = convergente.</small></p>`;
+const g=$("#g"),on=!Q&&(cur=="lupa"||cur=="cam");g.style.display=on?"":"none";if(!on)return;
+const{f,d}=V[cur],D=Math.max(4*f,d*1.2),Y=4*f,X=a=>40+a/D*540,Yp=b=>120-b/Y*100;let p="",pen="M";
+for(let i=1;i<=300;i++){const a=D*i/300,b=f*a/(a-f);if(!isFinite(b)||Math.abs(b)>Y){pen="M";continue}p+=`${pen}${X(a)} ${Yp(b)}`;pen="L"}
+const di=f*d/(d-f);g.innerHTML=`<path d="M40 120H580M40 10V230" style="stroke:var(--mut)"/><path d="M${X(f)} 10V230" style="stroke:var(--mut);stroke-dasharray:4"/><path d="${p}" style="fill:none;stroke:var(--lens);stroke-width:2"/>${Math.abs(di)<=Y?`<circle cx="${X(d)}" cy="${Yp(di)}" r="6" style="fill:var(--ray)"/>`:""}<text x="${X(f)+4}" y="22">d = f</text><text x="580" y="138" text-anchor="end">dₒ (hasta ${D.toFixed(0)} cm)</text><text x="46" y="14">dᵢ (±${Y} cm)</text>`}
+const rows=[];
+$("#save").onclick=()=>{const R=model();rows.push([M[cur].t,M[cur].c.map(c=>c[0]+"="+V[cur][c[0]]).join("; "),f2(R.view.m)]);table()};
+function table(){$("#tab").innerHTML=rows.length?`<div class="w"><table><tr><th>Instrumento</th><th>Datos</th><th>Aumento</th></tr>${rows.map(r=>`<tr><td>${r.join("</td><td>")}</td></tr>`).join("")}</table></div><button class="a" id="copy">Copiar tabla</button><textarea id="tsv" rows="3" hidden></textarea>`:"";
+if(rows.length)$("#copy").onclick=async()=>{const x=[["Instrumento","Datos","Aumento"],...rows].map(r=>r.join("\t")).join("\n");try{await navigator.clipboard.writeText(x);$("#copy").textContent="Copiada"}catch(e){const a=$("#tsv");a.hidden=false;a.value=x;a.select()}}}
+function full(on){document.body.classList.toggle("full",on);$("#fs").textContent=on?"Salir de pantalla completa":"Pantalla completa";try{(on?document.documentElement.requestFullscreen():document.exitFullscreen()).catch(()=>{})}catch(e){}draw()}
+$("#fs").onclick=()=>full(!document.body.classList.contains("full"));
+addEventListener("keydown",e=>{if(e.key=="Escape")full(false)});
+function quiz(){const q=$("#quiz");if(!Q){q.innerHTML="";return}
+q.innerHTML=`<p><b>${Q[0]}</b></p><input type="number" step="any" id="an" aria-label="Tu respuesta"><button class="a" id="chk">Comprobar</button><button class="a" id="out">Ver solución</button><p id="fb" role="status"></p>`;
+let done=false;$("#chk").onclick=()=>{const x=parseFloat($("#an").value);if(isNaN(x)){$("#fb").textContent="Escribe un número.";return}
+const good=Math.abs(x-Q[1])<=Math.max(.02,Math.abs(Q[1])*.02);if(!done){done=true;tot++;if(good)ok++}
+$("#fb").textContent=(good?"Correcto.":"Todavía no. Revisa el signo y las unidades.")+` Aciertos: ${ok}/${tot}`};
+$("#out").onclick=()=>{Q=null;setup()}}
+$("#new").onclick=()=>{const v=V[cur];do{M[cur].c.forEach(([id,,a,b,st])=>v[id]=+(a+st*Math.floor(Math.random()*((b-a)/st+1))).toFixed(1));if(cur=="ojo"){v.c=0;v.P=-(1+Math.floor(Math.random()*13)/2)}}while(cur=="lupa"&&Math.abs(v.d-v.f)<1||cur=="cam"&&v.d<1.5*v.f||cur=="comp"&&(!v.f1||!v.f2));if(v.s!==undefined){v.s=0;v.p=0}Q=model().q;setup()};
+$("#z").oninput=draw;
+const pos=e=>{const b=s.getBoundingClientRect(),g=s.G;return[g.x0+(e.clientX-b.left)/g.W*(g.x1-g.x0),(g.T/2-(e.clientY-b.top))/(g.T*.42)*g.H]};
+const near=e=>!Q&&["lupa","cam","comp"].includes(cur)&&Math.abs(pos(e)[0]+V[cur].d)/(s.G.x1-s.G.x0)*s.G.W<30;
+let drag=false;
+s.addEventListener("touchstart",e=>{if(near(e.touches[0]))e.preventDefault()},{passive:false});
+s.style.userSelect=s.style.webkitUserSelect="none";
+s.onpointerdown=e=>{if(near(e)){e.preventDefault();drag=true;s.setPointerCapture(e.pointerId)}};
+s.onpointerup=s.onpointercancel=()=>drag=false;
+s.onpointermove=e=>{s.style.cursor=drag||near(e)?"move":"";if(!drag)return;const[x,y]=pos(e);
+M[cur].c.forEach(([id,,a,b,st])=>{if(id=="d"||id=="h")V[cur][id]=+Math.min(b,Math.max(a,Math.round((id=="d"?-x:y)/st)*st)).toFixed(1)});setup()};addEventListener("resize",draw);setup();
+</script>
+</body>
+</html>
